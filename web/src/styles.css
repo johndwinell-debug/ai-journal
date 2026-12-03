@@ -166,3 +166,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .copy-badge.partial { border-color: var(--question); color: var(--question); }
 .copy-badge.failed { border-color: var(--warn); color: var(--warn); }
 .sources .threads li > p.meta { margin: 2px 0 0; }
+
+.search-box { width: 240px; max-width: 100%; padding: 5px 10px; border-radius: 16px; }
+@media (max-width: 800px) { .search-box { width: 100%; order: 3; } }
+.results { list-style: none; padding: 0; margin: 0; }
+.results li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.result-head { margin: 0; gap: 8px; }
+.snippet { margin: 4px 0 2px; color: var(--ink); }
+mark { background: color-mix(in srgb, var(--question) 30%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }

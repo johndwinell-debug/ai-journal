@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { saveMissing, uploadCopy, type Archive, type FetchPage } from './articles.js';
 import { runFeedCheck, type FetchText } from './feeds.js';
+import { clearSearchCache, searchSavedText } from './search.js';
 import { runChat, runDistill, type ChatInput, type Emit, type Llm } from './talk.js';
 import type { Store } from './store.js';
 
@@ -46,11 +47,21 @@ export async function handleAssistant(req: Req, res: ServerResponse, deps: Assis
   const query = new URL(req.originalUrl ?? req.url ?? '/', 'http://journal').searchParams;
   const articles = { store: deps.store, archive: deps.archive, fetchPage: deps.fetchPage };
 
+  if (path.endsWith('/search/text')) {
+    try {
+      return json(res, 200, { matches: await searchSavedText(deps.archive, String(body.q ?? '')) });
+    } catch (err) {
+      console.error('search failed', err);
+      return json(res, 500, { error: friendly(err) });
+    }
+  }
+
   if (path.endsWith('/articles/upload')) {
     const data = req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body : undefined);
     if (!data?.length) return json(res, 400, { error: 'No file arrived.' });
     try {
       const copy = await uploadCopy(articles, query.get('id') ?? '', data);
+      clearSearchCache();
       return json(res, 200, { status: copy.status, length: copy.length });
     } catch (err) {
       return json(res, 400, { error: friendly(err) });
@@ -60,7 +71,9 @@ export async function handleAssistant(req: Req, res: ServerResponse, deps: Assis
   if (path.endsWith('/articles/save')) {
     try {
       const ids = Array.isArray(body.ids) ? (body.ids as unknown[]).map(String) : undefined;
-      return json(res, 200, await saveMissing(articles, { ids, limit: ids ? ids.length : 15 }));
+      const counts = await saveMissing(articles, { ids, limit: ids ? ids.length : 15 });
+      clearSearchCache();
+      return json(res, 200, counts);
     } catch (err) {
       console.error('article save failed', err);
       return json(res, 500, { error: friendly(err) });

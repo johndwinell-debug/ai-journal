@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { backend, type Ownership, type User } from './data';
 import { Detail } from './Detail';
 import { addThread, isThread, isTopic, label, reviewOf, type Journal } from './journal';
 import { MapView } from './MapView';
 import type { Link, Rec } from './model';
 import { pending, Review } from './Review';
+import { Search } from './Search';
 import { Sources } from './Sources';
 import { Talk, type TalkStart } from './Talk';
 import { seedData } from './seed';
 
-type Tab = 'map' | 'talk' | 'review' | 'discussions' | 'sources';
+type Tab = 'map' | 'talk' | 'review' | 'discussions' | 'sources' | 'search';
 const TRAIL_KEY = 'ai-journal-trail';
 
 function loadTrail(): string[] {
@@ -145,6 +146,21 @@ function JournalApp({ user }: { user: User }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [talk, setTalk] = useState<TalkStart>({});
+  const [query, setQuery] = useState('');
+  const [beforeSearch, setBeforeSearch] = useState<Tab>('map');
+  const searchBox = useRef<HTMLInputElement>(null);
+  // "/" jumps to the search box, as on many sites.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable) {
+        e.preventDefault();
+        searchBox.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [trail, setTrail] = useState<string[]>(loadTrail);
   const [showConfirmed, setShowConfirmed] = useState(true);
   const [showSuggested, setShowSuggested] = useState(false);
@@ -218,6 +234,29 @@ function JournalApp({ user }: { user: User }) {
             Sources
           </button>
         </nav>
+        <input
+          ref={searchBox}
+          className="search-box"
+          type="search"
+          value={query}
+          placeholder="Search the journal  /"
+          aria-label="Search the journal"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v && tab !== 'search') {
+              setBeforeSearch(tab);
+              setTab('search');
+            }
+            if (!v && tab === 'search') setTab(beforeSearch);
+            setQuery(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              setQuery('');
+              if (tab === 'search') setTab(beforeSearch);
+            }
+          }}
+        />
         <span className="who">
           {backend.demo ? 'Demo journal (this browser only)' : user.name}
           {!backend.demo && (
@@ -288,6 +327,7 @@ function JournalApp({ user }: { user: User }) {
               </div>
             ))}
           {tab === 'talk' && <Talk journal={journal} start={talk} onStart={setTalk} onOpen={open} onReview={() => setTab('review')} />}
+          {tab === 'search' && <Search journal={journal} query={query} onOpen={open} />}
           {tab === 'review' && <Review journal={journal} onOpen={open} />}
           {tab === 'sources' && <Sources journal={journal} onOpen={open} onReview={() => setTab('review')} />}
           {tab === 'discussions' && (

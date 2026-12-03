@@ -38,6 +38,7 @@ export interface Archive {
   putCopy(copy: ArticleCopy): Promise<void>;
   putFile(filePath: string, data: Buffer, contentType: string): Promise<void>;
   getFile(filePath: string): Promise<Buffer | undefined>;
+  allCopies?(): Promise<Array<Pick<ArticleCopy, 'sourceId' | 'text'>>>; // for searching saved text
 }
 
 export class MemoryArchive implements Archive {
@@ -54,6 +55,9 @@ export class MemoryArchive implements Archive {
   }
   async getFile(p: string) {
     return this.files.get(p);
+  }
+  async allCopies() {
+    return [...this.copies.values()];
   }
 }
 

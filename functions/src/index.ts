@@ -34,6 +34,10 @@ class FirebaseArchive implements Archive {
   async putFile(p: string, data: Buffer, contentType: string) {
     await this.bucket().file(p).save(data, { contentType, resumable: false });
   }
+  async allCopies() {
+    const snap = await this.db.collection('copies').select('sourceId', 'text').get();
+    return snap.docs.map((d) => d.data() as Pick<ArticleCopy, 'sourceId' | 'text'>);
+  }
   async getFile(p: string) {
     const f = this.bucket().file(p);
     const [exists] = await f.exists();

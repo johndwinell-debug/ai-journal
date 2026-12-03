@@ -11,6 +11,7 @@ import { handleAssistant } from './assistant.js';
 import { cleanLink, parseFeed, runFeedCheck } from './feeds.js';
 import { buildPdf, classify, extractArticle, MemoryArchive, pdfText, saveArticle, saveMissing, uploadCopy, type FetchPage } from './articles.js';
 import { withSavedText } from './briefing.js';
+import { clearSearchCache, parseQuery, searchSavedText } from './search.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runChat, runDistill, STANDING_INSTRUCTIONS_ID, toApiMessages, type Llm, type LlmMessage } from './talk.js';
 
@@ -419,6 +420,16 @@ async function main() {
   check('a PDF can be uploaded from the app', upRes.status === 200 && ((await upRes.json()) as { status: string }).status === 'uploaded');
   const saveRes = (await (await apost('/articles/save', 'good', { ids: ['source-a1'] })).json()) as { full: number };
   check('saving can be retried for one article', saveRes.full === 1);
+  // ---- Searching saved article text
+  clearSearchCache();
+  check('queries split into words and quoted phrases', JSON.stringify(parseQuery('Ratchet "cumulative  culture" Évolution, ratchet')) === JSON.stringify(['ratchet', 'cumulative culture', 'evolution']));
+  const sm = await searchSavedText(archive, 'specification agents');
+  check('saved text is searched with every word required', sm.length >= 1 && sm.every((m) => /pecification/.test(m.snippet)) && sm.some((m) => m.sourceId === 'source-a1'));
+  check('words match from their start', (await searchSavedText(archive, 'pecification')).length === 0 && (await searchSavedText(archive, 'specif')).length >= 1);
+  check('phrases must appear as written', (await searchSavedText(archive, '"why it matters"')).length >= 1 && (await searchSavedText(archive, '"matters why"')).length === 0);
+  check('a missing word finds nothing', (await searchSavedText(archive, 'specification zebra')).length === 0);
+  const sres = (await (await apost('/search/text', 'good', { q: 'paragraph agents' })).json()) as { matches: Array<{ sourceId: string }> };
+  check('the app can search saved text', sres.matches.length >= 1 && (await apost('/search/text', 'bad', { q: 'x' })).status === 401);
   al.close();
 }
 

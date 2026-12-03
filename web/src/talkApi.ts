@@ -138,3 +138,15 @@ export async function uploadPdf(id: string, file: File) {
   });
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Upload failed (${res.status}).`);
 }
+
+export interface TextMatch {
+  sourceId: string;
+  snippet: string;
+  count: number;
+}
+
+// Matches in the saved text of articles, which only the server holds.
+export async function searchText(q: string): Promise<TextMatch[]> {
+  const res = await call('/search/text', { q });
+  return ((await res.json()) as { matches: TextMatch[] }).matches;
+}
