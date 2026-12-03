@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { backend } from './data';
 import type { Journal } from './journal';
 import { label } from './journal';
-import { mergeSavedText, parseQuery, resultBadge, searchRecords, snippet, type Result, type SearchKind, type Segment } from './search';
+import { mergeSavedText, parseQuery, resultBadge, searchRecords, snippet, type Result, type SearchKind, type Segment } from './matching';
 import { searchText, type TextMatch } from './talkApi';
 
 const KINDS: Array<{ kind: SearchKind; name: string }> = [

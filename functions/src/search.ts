@@ -1,5 +1,5 @@
 // Searching the saved text of articles, which lives only on the server.
-// Matching follows web/src/search.ts: every word must appear, words match from
+// Matching follows web/src/matching.ts: every word must appear, words match from
 // their start, "quoted phrases" as written, case and accents ignored.
 import type { Archive, ArticleCopy } from './articles.js';
 
